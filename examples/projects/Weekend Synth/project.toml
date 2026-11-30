@@ -1,0 +1,21 @@
+name = 'Weekend Synth'
+icon = 'bolt'
+color = 'orange'
+notes = '~/Reprise/examples/projects/Weekend Synth/notes.md'
+
+[[items]]
+kind = 'editor'
+app = 'code'
+path = '~/Code/synth'
+title = 'synth'
+
+[[items]]
+kind = 'ghostty'
+path = '~/Code/synth'
+title = 'synth'
+
+[[items]]
+kind = 'chrome-window'
+title = 'Docs'
+tabs = ['https://developer.apple.com/documentation/avfaudio', 'https://ccrma.stanford.edu/~jos/filters/']
+tabTitles = ['AVFAudio | Apple Developer Documentation', 'Introduction to Digital Filters']

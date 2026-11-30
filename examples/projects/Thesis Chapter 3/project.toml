@@ -1,0 +1,50 @@
+name = 'Thesis Chapter 3'
+icon = 'graduationcap'
+color = 'purple'
+notes = '~/Reprise/examples/projects/Thesis Chapter 3/notes.md'
+
+[[items]]
+kind = 'editor'
+app = 'cursor'
+remote = 'lab-gpu'
+path = '/home/ana/thesis/ch3-experiments'
+title = 'ch3-experiments'
+
+[[items]]
+kind = 'editor'
+app = 'code'
+path = '~/Writing/thesis'
+title = 'thesis'
+
+[[items]]
+kind = 'ghostty'
+remote = 'lab-gpu'
+path = '/home/ana/thesis/ch3-experiments'
+title = 'lab-gpu · ch3-experiments'
+
+[[items]]
+kind = 'ghostty'
+path = '~/Writing/thesis'
+title = 'thesis'
+
+[[items]]
+kind = 'chrome-window'
+title = 'Related work'
+tabs = ['https://arxiv.org/abs/1706.03762', 'https://arxiv.org/abs/2005.14165', 'https://scholar.google.com/', 'https://www.overleaf.com/project']
+tabTitles = ['Attention Is All You Need', 'Language Models are Few-Shot Learners', 'Google Scholar', 'Overleaf — thesis.tex']
+
+[[items]]
+kind = 'chrome-window'
+title = 'Experiment tracking'
+tabs = ['https://wandb.ai/home', 'https://github.com/ana/ch3-experiments/pulls']
+tabTitles = ['Weights & Biases', 'Pull requests · ana/ch3-experiments']
+
+[[items]]
+kind = 'zotero'
+key = 'A1B2C3D4'
+title = 'Attention Is All You Need'
+
+[[items]]
+kind = 'zotero'
+key = 'E5F6G7H8'
+title = 'Scaling Laws for Neural Language Models'

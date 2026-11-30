@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "reprise-bridge@kiki": {
+      "updates": [
+        {
+          "version": "0.2.0",
+          "update_link": "https://raw.githubusercontent.com/kiki2049/reprise/main/zotero-plugin/reprise-bridge.xpi",
+          "applications": { "zotero": { "strict_min_version": "8.999" } }
+        }
+      ]
+    }
+  }
+}

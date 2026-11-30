@@ -1,0 +1,25 @@
+name = 'Agent Safety Survey'
+icon = 'book'
+color = 'teal'
+notes = '~/Reprise/examples/projects/Agent Safety Survey/notes.md'
+
+[[items]]
+kind = 'chrome-window'
+title = 'Papers to read'
+tabs = ['https://arxiv.org/abs/2503.18666', 'https://arxiv.org/abs/2402.09283', 'https://arxiv.org/abs/2310.03710']
+tabTitles = ['AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents', 'AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks', 'Identifying the Risks of LM Agents with an LM-Emulated Sandbox']
+
+[[items]]
+kind = 'zotero'
+key = 'J9K0L1M2'
+title = 'AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents'
+
+[[items]]
+kind = 'zotero'
+key = 'N3O4P5Q6'
+title = 'AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses'
+
+[[items]]
+kind = 'url'
+url = 'notion://www.notion.so/survey-outline'
+title = 'Survey outline (Notion)'

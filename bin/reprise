@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Reprise 原型：reprise open <project> | reprise list | reprise notes <project>"""
+import os, subprocess, sys, tomllib, shutil
+
+ROOT = os.path.expanduser("~/Reprise/projects")
+
+# ---------- 启动原语 ----------
+def osascript(script: str) -> str:
+    r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip())
+    return r.stdout.strip()
+
+def shell(cmd: list[str], cwd=None):
+    subprocess.run(cmd, cwd=cwd, check=False)
+
+def open_url(url: str):
+    shell(["open", url])
+
+# ---------- Chrome ----------
+def chrome_tabs():
+    """返回 [(win_idx, tab_idx, url)]，Chrome 没开则返回 []"""
+    script = '''
+    tell application "Google Chrome"
+      if not running then return ""
+      set out to ""
+      repeat with wi from 1 to count of windows
+        set w to window wi
+        repeat with ti from 1 to count of tabs of w
+          set out to out & wi & "\\t" & ti & "\\t" & (URL of tab ti of w) & linefeed
+        end repeat
+      end repeat
+      return out
+    end tell'''
+    out = osascript(script)
+    res = []
+    for line in out.splitlines():
+        wi, ti, url = line.split("\t", 2)
+        res.append((int(wi), int(ti), url))
+    return res
+
+def chrome_window(item):
+    wanted = item["tabs"]
+    existing = chrome_tabs()
+    def find(u):
+        for wi, ti, url in existing:
+            if url.startswith(u):
+                return wi, ti
+        return None
+    missing = [u for u in wanted if find(u) is None]
+    hits = [find(u) for u in wanted if find(u) is not None]
+    if not missing:
+        wi, ti = hits[0]
+        osascript(f'''tell application "Google Chrome"
+            set active tab index of window {wi} to {ti}
+            set index of window {wi} to 1
+            activate
+        end tell''')
+        print(f"  已打开，切换过去: {item['title']}")
+        return
+    if hits:   # 这组标签已经有一部分开着，把缺的补进那个窗口
+        wi = hits[0][0]
+        for u in missing:
+            osascript(f'tell application "Google Chrome" to make new tab at end of tabs of window {wi} with properties {{URL:"{u}"}}')
+        print(f"  补充 {len(missing)} 个标签到已有窗口: {item['title']}")
+        return
+    first, rest = missing[0], missing[1:]
+    script = f'''tell application "Google Chrome"
+        activate
+        set w to make new window
+        set URL of active tab of w to "{first}"
+    '''
+    for u in rest:
+        script += f'        make new tab at end of tabs of w with properties {{URL:"{u}"}}\n'
+    script += "    end tell"
+    osascript(script)
+    print(f"  新窗口 {len(missing)} 个标签: {item['title']}")
+
+# ---------- 编辑器 ----------
+def editor(item):
+    app = item.get("app", "code")
+    exe = shutil.which(app) or app
+    cmd = [exe]
+    if "remote" in item:
+        cmd += ["--remote", f"ssh-remote+{item['remote']}"]
+    cmd.append(item["path"])
+    shell(cmd)   # code/cursor 对同一目录会复用已有窗口，自带去重
+    print(f"  {app}: {item.get('remote', '本地')}:{item['path']}")
+
+
+# ---------- Zotero ----------
+def zotero(item):
+    # key 必须是 PDF 附件的 key，不是父条目的；Zotero 对已打开的附件会切到已有标签
+    url = f"zotero://open-pdf/library/items/{item['key']}"
+    if "page" in item:
+        url += f"?page={item['page']}"
+    open_url(url)
+    print(f"  zotero: {item.get('title', item['key'])}")
+
+# ---------- Ghostty ----------
+def _procs():
+    # 注意 ps 的 comm 列和 args 同用时会被截断到 16 字符，所以从 args 取第一个词
+    out = subprocess.run(["ps", "-axo", "pid=,ppid=,args="], capture_output=True, text=True).stdout
+    procs = {}
+    for line in out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) < 3: continue
+        pid, ppid, args = int(parts[0]), int(parts[1]), parts[2]
+        procs[pid] = (ppid, args.split()[0], args)
+    return procs
+
+def _cwd(pid):
+    out = subprocess.run(["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"], capture_output=True, text=True).stdout
+    for l in out.splitlines():
+        if l.startswith("n"): return l[1:]
+    return None
+
+def ghostty_sessions():
+    """返回 [(instance_pid, {'cwd': ..., 'ssh': host})]"""
+    procs = _procs()
+    inst = [pid for pid, (_, comm, _) in procs.items() if comm.endswith("Ghostty.app/Contents/MacOS/ghostty")]
+    children = {}
+    for pid, (ppid, _, _) in procs.items(): children.setdefault(ppid, []).append(pid)
+    res = []
+    for ip in inst:
+        stack, seen = [ip], []
+        while stack:
+            x = stack.pop(); seen.append(x); stack += children.get(x, [])
+        for pid in seen:
+            _, comm, args = procs[pid]
+            base = os.path.basename(comm).lstrip("-")
+            parent_base = os.path.basename(procs[procs[pid][0]][1]).lstrip("-") if procs[pid][0] in procs else ""
+            if base in ("zsh", "bash", "fish") and parent_base in ("login", "ghostty"):
+                res.append((ip, {"cwd": _cwd(pid)}))   # 只取每个窗口/标签的顶层 shell
+            elif base == "ssh":
+                host = [a for a in args.split()[1:] if not a.startswith("-")]
+                if host: res.append((ip, {"ssh": host[0].split("@")[-1]}))
+    return res
+
+def ghostty(item):
+    want = {"ssh": item["remote"]} if "remote" in item else {"cwd": os.path.expanduser(item["path"])}
+    for ip, sess in ghostty_sessions():
+        if sess == want:
+            osascript(f'tell application "System Events" to set frontmost of (first process whose unix id is {ip}) to true')
+            print(f"  已打开，切换过去: {item['title']}")
+            return
+    if "remote" not in item:
+        # 把目录交给正在运行的 Ghostty（等同于把文件夹拖到 Dock 图标），在现有实例里开新终端
+        shell(["open", "-a", "Ghostty", want["cwd"]])
+    else:
+        # 远程没有"交文件"这条路，退而求其次：现有实例里 Cmd+T 开标签，再敲入 ssh 命令
+        cmd = f"ssh -t {item['remote']} 'cd {item['path']} && exec $SHELL -l'"
+        osascript(f'''tell application "Ghostty" to activate
+            delay 0.4
+            tell application "System Events" to tell process "Ghostty"
+                keystroke "t" using command down
+                delay 0.5
+                keystroke "{cmd}"
+                key code 36
+            end tell''')
+    print(f"  ghostty: {item.get('remote', '本地')}:{item['path']}")
+
+# ---------- 分发 ----------
+HANDLERS = {
+    "chrome-window": chrome_window,
+    "editor": editor,
+    "zotero": zotero,
+    "ghostty": ghostty,
+    "url": lambda it: (open_url(it["url"]), print(f"  url: {it['url']}")),
+    "shell": lambda it: (shell(["/bin/zsh", "-lc", it["cmd"]], it.get("cwd")), print(f"  shell: {it['cmd']}")),
+}
+
+def load(name):
+    p = os.path.join(ROOT, name, "project.toml")
+    if not os.path.exists(p):
+        sys.exit(f"没有项目 {name}（{p}）")
+    with open(p, "rb") as f:
+        return json_like(tomllib.load(f))
+
+def json_like(d):  # 纯粹为了类型清晰，tomllib 已经返回 dict
+    return d
+
+def cmd_open(name):
+    proj = load(name)
+    print(f"打开项目 {proj.get('name', name)}")
+    for it in proj.get("items", []):
+        h = HANDLERS.get(it["kind"])
+        if not h:
+            print(f"  跳过未知类型 {it['kind']}: {it.get('title')}")
+            continue
+        try:
+            h(it)
+        except Exception as e:
+            print(f"  失败 {it.get('title')}: {e}")
+
+def cmd_list():
+    for n in sorted(os.listdir(ROOT)):
+        if os.path.exists(os.path.join(ROOT, n, "project.toml")):
+            print(n)
+
+def cmd_notes(name):
+    shell(["open", os.path.join(ROOT, name, "notes.md")])
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["open"] and len(a) == 2: cmd_open(a[1])
+    elif a[:1] == ["list"]: cmd_list()
+    elif a[:1] == ["notes"] and len(a) == 2: cmd_notes(a[1])
+    else: sys.exit(__doc__)
