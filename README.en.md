@@ -33,7 +33,7 @@ Reprise is a native macOS application for managing the working environment of re
   - 🔗 **URL**: opened by the system's default application
 - **Open all / Close all.** Opening a web item always creates a new Chrome window. Before closing, the items currently open are listed for confirmation: web pages and papers are selected by default, editors and terminals must be selected explicitly so that unsaved edits and running commands are not interrupted.
 - **Live status.** Every 5 seconds the open state of each item is checked: Chrome tabs via AppleScript, editor windows via their titles, Ghostty via the process tree, Zotero via the bundled plugin. A green indicator means the item is open.
-- **Import the current state.** Select from the Chrome windows, editor windows, terminals and Zotero tabs that are currently open and add them to a project in one step.
+- **Import the current state.** Select from the Chrome windows, editor windows, terminals and Zotero tabs that are currently open and add them to a project in one step. An existing web item can be realigned with a live window via “Update from Chrome window” in its context menu: newly opened tabs are added and closed ones removed by default, each adjustable.
 - **Memo.** One Markdown file per project, stored in a location of your choice (for example an Obsidian vault). It can be previewed and edited in the app or opened directly in Obsidian.
 - **Multi-selection.** Items and tabs support click, ⌘-click and ⇧-click selection; the context menu applies to the whole selection.
 

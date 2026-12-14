@@ -12,6 +12,7 @@ struct ProjectDetailView: View {
 
     @State private var editingItem: Item?
     @State private var editingTab: TabRef?          // 正在编辑的标签
+    @State private var syncingItem: Item?           // 正在用 Chrome 窗口更新的网页条目
     @State private var addingItem = false
     @State private var importing = false
     @State private var opening = false
@@ -89,6 +90,9 @@ struct ProjectDetailView: View {
         }
         .sheet(isPresented: $closing) {
             CloseSheet(project: project, items: openItems) { chosen in closeItems(chosen) }
+        }
+        .sheet(item: $syncingItem) { it in
+            SyncWindowSheet(item: it) { updated in mutateItem(it) { $0 = updated } }
         }
         .sheet(item: $editingTab) { ref in
             if let it = project.items.first(where: { $0.id == ref.item }), let url = it.tabs?[maybe: ref.index] {
@@ -464,6 +468,7 @@ struct ProjectDetailView: View {
             Button(multi ? "关闭 \(openable.count) 项" : closeTitle(it)) { closeItems(openable) }
         }
         if !multi { Button("编辑…") { editingItem = it } }
+        if !multi, it.kind == .chromeWindow { Button("从 Chrome 窗口更新…") { syncingItem = it } }
         let others = store.projects.filter { $0.id != project.id }
         if !others.isEmpty {
             Menu("移到项目") {

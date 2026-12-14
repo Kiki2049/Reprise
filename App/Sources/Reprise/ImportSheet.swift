@@ -147,7 +147,7 @@ struct ImportSheet: View {
                 guard !seen.contains(k) else { continue }; seen.insert(k)
                 let dup = existing.contains { $0.kind == .ghostty && ($0.remote ?? "") == (item.remote ?? "") && $0.path == item.path }
                 if dup { continue }
-                out.append(Cand(item: item, selected: s.cwd != home))
+                out.append(Cand(item: item, selected: false))   // 终端默认不勾：开着的 shell 多半是临时的
             }
 
             // Zotero：有插件时直接拿到附件 key；没有插件时 key 在引入时按标题查
